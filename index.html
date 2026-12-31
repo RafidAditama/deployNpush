@@ -43,7 +43,7 @@ label.l{display:block;font-size:12.5px;font-weight:800;margin:10px 0 4px}
 a{color:var(--navy);font-weight:800;text-decoration-color:var(--red);text-decoration-thickness:2px}
 .site{padding:12px 0;border-bottom:2px dashed var(--navy)}.site a{overflow-wrap:anywhere}.site .seg{margin:8px 0 0}
 #list button{display:flex;justify-content:flex-start;width:100%;margin-top:8px;text-align:left;overflow-wrap:anywhere}
-.logbox{background:var(--navy);color:var(--cream)}.logbox h2{color:var(--yel)}
+.logbox{scroll-margin-bottom:100px;background:var(--navy);color:var(--cream)}.logbox h2{color:var(--yel)}
 .log{white-space:pre-wrap;font:12px/1.7 ui-monospace,monospace;overflow-wrap:anywhere}
 .log a{color:var(--yel)}.log button{padding:5px 12px;border-radius:30px;background:var(--yel)}
 nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;width:min(440px,95vw);background:var(--white);border:2.5px solid var(--navy);border-radius:26px;box-shadow:4px 4px 0 var(--navy)}
@@ -67,7 +67,6 @@ h1,.site a,.log{overflow-wrap:anywhere}
 @media(min-width:900px){main{max-width:1040px}
 #deploy:not([hidden]),#push:not([hidden]),#repos:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:0 22px;align-items:start}#deploy:not([hidden]){grid-template-rows:auto 1fr}
 #deploy>:first-child{grid-row:span 2}#deploy>.go{grid-column:1/-1}#history,#info{max-width:620px;margin:auto}textarea{height:300px}}
-@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
@@ -144,7 +143,7 @@ h1,.site a,.log{overflow-wrap:anywhere}
     <div class="box"><h2>Info</h2><p class="mu">Token Vercel diteruskan lewat server situs ini tanpa disimpan. Token GitHub langsung ke GitHub. Jangan centang "Simpan" di HP orang lain. ZIP deploy maks. 3 MB dan harus berisi index.html.</p></div>
   </section>
 
-  <div class="box logbox"><h2>Log</h2><div class="log" id="log" role="status">Siap. Isi token di menu Info.</div></div>
+  <div class="box logbox" id="logbox" hidden><h2>Log</h2><div class="log" id="log" role="status"></div></div>
 </main>
 <nav><button data-t="deploy"><svg class="i" aria-hidden="true"><use href="#i-rocket"/></svg>Deploy</button><button data-t="push"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Push</button><button data-t="repos"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Repo</button><button data-t="history"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Riwayat</button><button data-t="info"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Info</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
@@ -155,7 +154,7 @@ const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{retur
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const sites=()=>read('dnp_sites',read('kilat',[]));
 const addSite=(name,url)=>write('dnp_sites',[{name,url},...sites().filter(x=>x.name!==name)]);
-const log=t=>$('log').textContent+='\n'+t;
+const log=t=>$('log').append(($('log').textContent?'\n':'')+t);
 const say=t=>$('log').textContent=t;
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
 let src='html',editing=null,busy=false,repos=[];
@@ -412,6 +411,7 @@ function remove(name,btn){
   });
 }
 function tab(t){
+  if(!busy)$('logbox').hidden=true;
   for(const id of['deploy','push','repos','history','info'])$(id).hidden=id!==t;
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.t===t);
   if(t==='history')drawSites();
@@ -423,6 +423,7 @@ $('token').addEventListener('change',()=>{repos=[]});
 $('go').onclick=deploy;$('cancel').onclick=()=>{editing=null;$('name').value='';ui()};
 $('pushBtn').onclick=push;$('files').onchange=()=>{if($('auto').checked)push()};
 $('create').onclick=createRepo;$('find').oninput=showRepos;
+new MutationObserver(()=>{const b=$('logbox');if(b.hidden){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'nearest'})}}).observe($('log'),{childList:true,characterData:true,subtree:true});
 ui();tab('deploy');gitRepos();
 </script>
 </body>
