@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>deployNpush</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font:14px/1.5 system-ui,sans-serif;background:#0b0f14 radial-gradient(700px 400px at 50% -10%,rgba(0,114,255,.25),transparent) fixed;color:#f5f7fa;padding:20px 14px 100px}
+main{max-width:620px;margin:auto}h1{font-size:30px;line-height:1.2;margin-bottom:4px}h1 b{color:#00c6ff}
+.mu{color:#929ba8}
+.box{background:#151b23;border:1px solid #ffffff14;border-radius:22px;padding:16px;margin-top:16px}
+h2{font-size:15px;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+button,input,textarea,.file{font:inherit;color:inherit;border-radius:14px;border:1px solid #ffffff1f;background:#1b222c;padding:11px 14px}
+button{cursor:pointer;font-weight:600}button:disabled{opacity:.5}
+.seg button{flex:1;border-radius:30px}.on,.go{background:linear-gradient(135deg,#00c6ff,#0072ff)!important;border-color:transparent!important}
+input,textarea{width:100%}textarea{height:180px;font:12.5px/1.5 ui-monospace,monospace;resize:vertical}
+.go{width:100%;margin-top:12px}
+.name{display:flex;gap:8px;align-items:center}
+.site{padding:12px 0;border-bottom:1px solid #ffffff14}.site a{color:#00c6ff;overflow-wrap:anywhere}.site .seg{margin:8px 0 0}
+#log{white-space:pre-wrap;font:12px/1.7 ui-monospace,monospace;color:#929ba8;overflow-wrap:anywhere}#log a{color:#00c6ff}
+nav{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);display:flex;gap:4px;padding:6px;background:#1b222cee;border:1px solid #ffffff1f;border-radius:30px;width:min(440px,96vw)}
+nav button{flex:1;border:0;background:none;border-radius:24px}
+[hidden]{display:none!important}
+.ck{display:flex;gap:10px;align-items:center;margin-top:10px}.ck input{width:20px;height:20px}
+label.l{display:block;color:#929ba8;font-size:12.5px;margin:10px 0 4px}a{color:#00c6ff}
+nav button{padding:9px 2px;font-size:11.5px;line-height:1.3}
+#list button{display:block;width:100%;margin-top:8px;text-align:left;overflow-wrap:anywhere}
+.log{white-space:pre-wrap;font:12px/1.7 ui-monospace,monospace;color:#929ba8;overflow-wrap:anywhere}
+</style>
+</head>
+<body>
+<main>
+  <h1>deploy<b>N</b>push</h1>
+  <p class="mu">Deploy ke Vercel dan push ke GitHub dari HP.</p>
+
+  <section id="deploy">
+    <div class="box">
+      <h2>1. Sumber kode</h2>
+      <div class="seg" id="src"><button data-v="html">&lt;/&gt; Kode HTML</button><button data-v="zip">🗂️ File ZIP</button></div>
+      <textarea id="code" spellcheck="false" aria-label="Kode HTML" placeholder="<!DOCTYPE html>&#10;<h1>Halo Dunia!</h1>"></textarea>
+      <input id="zip" type="file" accept=".zip" hidden aria-label="File ZIP">
+    </div>
+    <div class="box">
+      <h2>2. Nama website</h2>
+      <div class="name"><input id="name" maxlength="52" placeholder="webkeren" autocapitalize="none" aria-label="Nama website"><span class="mu">.vercel.app</span></div>
+      <button class="go" id="go">▶ Deploy sekarang</button>
+      <button class="go" id="cancel" style="background:#1b222c!important" hidden>Batal update</button>
+    </div>
+  </section>
+
+  <section id="push" hidden>
+    <div class="box">
+      <label class="l" for="repo">Repo (username/nama-repo)</label><input id="repo" autocapitalize="off" spellcheck="false">
+      <label class="l" for="branch">Branch</label><input id="branch" value="main" autocapitalize="off">
+      <label class="l" for="msg">Pesan commit (boleh kosong)</label><input id="msg">
+      <label class="ck"><input type="checkbox" id="auto">Langsung push setelah pilih file</label>
+    </div>
+    <div class="box">
+      <label class="l" for="files">ZIP atau beberapa file</label><input id="files" type="file" multiple>
+      <button class="go" id="pushBtn">⬆ Push ke GitHub</button>
+      <p class="mu" style="margin-top:8px">Kalau token Vercel diisi di Info, hasil push langsung dibuatkan link.</p>
+    </div>
+  </section>
+
+  <section id="repos" hidden>
+    <div class="box">
+      <h2>Buat repo</h2>
+      <input id="newrepo" autocapitalize="off" spellcheck="false" placeholder="nama-repo" aria-label="Nama repo baru">
+      <label class="ck"><input type="checkbox" id="priv" checked>Privat</label>
+      <button class="go" id="create">+ Buat repo</button>
+    </div>
+    <div class="box">
+      <h2>Repo saya</h2>
+      <input id="find" autocapitalize="off" spellcheck="false" placeholder="Cari nama repo" aria-label="Cari nama repo">
+      <div id="list"></div>
+    </div>
+  </section>
+
+  <section id="history" hidden><div class="box"><h2>Riwayat</h2><div id="sites"></div></div></section>
+
+  <section id="info" hidden>
+    <div class="box">
+      <h2>🔑 API</h2>
+      <label class="l" for="token">Token GitHub (untuk push dan repo)</label><input id="token" type="password" autocomplete="off">
+      <p class="mu"><a href="https://github.com/settings/personal-access-tokens/new" target="_blank" rel="noopener">Buat token GitHub</a> · izin Contents dan Administration: Read and write</p>
+      <label class="l" for="vtoken">Token Vercel (untuk deploy dan link)</label><input id="vtoken" type="password" autocomplete="off">
+      <p class="mu"><a href="https://vercel.com/account/tokens" target="_blank" rel="noopener">Buat token Vercel</a></p>
+      <label class="ck"><input type="checkbox" id="keep">Simpan token di HP ini</label>
+    </div>
+    <div class="box"><h2>Info</h2><p class="mu">Token Vercel diteruskan lewat server situs ini tanpa disimpan. Token GitHub langsung ke GitHub. Jangan centang "Simpan" di HP orang lain. ZIP deploy maks. 3 MB dan harus berisi index.html.</p></div>
+  </section>
+
+  <div class="box"><h2>Log</h2><div class="log" id="log" role="status">Siap. Isi token di menu Info.</div></div>
+</main>
+<nav><button data-t="deploy">🚀<br>Deploy</button><button data-t="push">⬆️<br>Push</button><button data-t="repos">📁<br>Repo</button><button data-t="history">🕘<br>Riwayat</button><button data-t="info">🔑<br>Info</button></nav>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<script>
+"use strict";
+const $=id=>document.getElementById(id);
+const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
+const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
+const sites=()=>read('dnp_sites',read('kilat',[]));
+const addSite=(name,url)=>write('dnp_sites',[{name,url},...sites().filter(x=>x.name!==name)]);
+const log=t=>$('log').textContent+='\n'+t;
+const say=t=>$('log').textContent=t;
+const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
+let src='html',editing=null,busy=false,repos=[];
+
+/* pengaturan tersimpan */
+const s=read('gitpush',{});
+['repo','branch','token','vtoken'].forEach(k=>{if(s[k])$(k).value=s[k]});$('keep').checked=!!s.keep;$('auto').checked=!!s.auto;
+function save(){const keep=$('keep').checked;write('gitpush',{repo:$('repo').value,branch:$('branch').value,keep,auto:$('auto').checked,token:keep?$('token').value:'',vtoken:keep?$('vtoken').value:''})}
+['repo','branch','token','vtoken','keep','auto'].forEach(k=>$(k).oninput=$(k).onchange=save);
+
+/* API */
+async function request(url,opt){
+  let r;try{r=await fetch(url,opt)}catch{throw new Error('Koneksi gagal.')}
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(d.error?.message||d.message||'Gagal ('+r.status+')');e.status=r.status;throw e}
+  return d;
+}
+const api=(path,method='GET',body)=>request('https://api.github.com'+path,{method,cache:'no-store',headers:{Authorization:'Bearer '+$('token').value.trim(),Accept:'application/vnd.github+json'},body:body&&JSON.stringify(body)});
+const gh=(path,method,body)=>api('/repos/'+$('repo').value.trim()+path,method,body);
+const vc=(path,method='GET',body)=>request('/api/vercel',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+$('vtoken').value.trim()},body:JSON.stringify({path,method,body})});
+
+/* file */
+const skip=p=>/(^|\/)(__MACOSX|\.git|node_modules)\/|(^|\/)(\.env[^\/]*|\.DS_Store)$/.test(p);
+async function collect(list){
+  const out=[];
+  for(const f of list){
+    if(!/\.zip$/i.test(f.name)){
+      const data=await new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(r.result.split(',')[1]||'');r.onerror=no;r.readAsDataURL(f)});
+      out.push({path:f.name.replace(/^index\s*(\(\d+\)|-\d+)\.html$/i,'index.html'),data});continue;
+    }
+    if(!window.JSZip)throw new Error('Pembaca ZIP gagal dimuat. Muat ulang halaman.');
+    const zip=await JSZip.loadAsync(f);
+    const items=Object.values(zip.files).filter(x=>!x.dir&&!skip(x.name));
+    const top=items[0]?.name.split('/')[0]+'/';
+    const cut=items.every(x=>x.name.startsWith(top))?top.length:0;
+    for(const x of items)out.push({path:x.name.slice(cut),data:await x.async('base64')});
+  }
+  out.forEach(x=>x.path=x.path.replace(/(^|\/)index ?\(\d+\)\.html$/i,'$1index.html'));
+  return out.filter(x=>!skip(x.path));
+}
+
+/* Vercel */
+function showLink(url){
+  const a=document.createElement('a');a.href=a.textContent=url;a.target='_blank';a.rel='noopener';
+  const b=document.createElement('button');b.textContent='Salin link';b.style.marginLeft='8px';
+  b.onclick=()=>navigator.clipboard.writeText(url).then(()=>b.textContent='Tersalin',()=>b.textContent='Gagal salin');
+  $('log').append('\n✅ Sudah online:\n',a,b);
+}
+async function finish(id,name){
+  log('Build berjalan…');
+  for(let i=0;i<200;i++){
+    const d=await vc('/v13/deployments/'+id);
+    if(d.readyState==='ERROR'||d.readyState==='CANCELED')throw new Error('Build gagal: '+(d.errorMessage||'cek log di Vercel'));
+    if(d.readyState==='READY'){
+      const url='https://'+((d.alias||[]).slice().sort((a,b)=>a.length-b.length)[0]||d.url);
+      addSite(name,url);return showLink(url);
+    }
+    await wait(3000);
+  }
+  throw new Error('Build terlalu lama, cek dashboard Vercel.');
+}
+const startDeploy=body=>vc('/v13/deployments?skipAutoDetectionConfirmation=1','POST',body);
+async function run(btn,job){
+  if(busy)return;busy=true;btn.disabled=true;
+  try{await job()}catch(e){log('❌ '+e.message)}
+  busy=false;btn.disabled=false;
+}
+function deploy(){
+  run($('go'),async()=>{
+    const name=$('name').value.trim().toLowerCase();
+    say('Menyiapkan file…');
+    if(!$('vtoken').value.trim())throw new Error('Isi token Vercel di menu Info dulu.');
+    if(!/^[a-z0-9][a-z0-9-]{1,50}[a-z0-9]$/.test(name))throw new Error('Nama: 3-52 huruf kecil, angka, atau tanda hubung.');
+    let files;
+    if(src==='html'){const c=$('code').value.trim();if(!c)throw new Error('Kode HTML masih kosong.');files=[{path:'index.html',data:btoa(Array.from(new TextEncoder().encode(c),b=>String.fromCharCode(b)).join(''))}]}
+    else{const f=$('zip').files[0];if(!f)throw new Error('Pilih file ZIP dulu.');files=await collect([f])}
+    if(!files.some(f=>f.path==='index.html'))throw new Error('index.html wajib ada.');
+    if(files.reduce((n,f)=>n+f.data.length,0)>4e6)throw new Error('Isi file maksimal 3 MB.');
+    let exists=true;
+    try{await vc('/v9/projects/'+name)}catch(e){if(e.status!==404)throw e;exists=false}
+    if(!editing&&exists)throw new Error('Nama sudah dipakai. Pilih nama lain, atau Update dari Riwayat.');
+    if(editing&&!exists)throw new Error('Website sudah tidak ada di Vercel.');
+    log('Mengirim '+files.length+' file…');
+    const d=await startDeploy({name,project:name,target:'production',files:files.map(f=>({file:f.path,data:f.data,encoding:'base64'})),projectSettings:{framework:null}});
+    addSite(name,'https://'+d.url);
+    await finish(d.id,name);
+    editing=null;ui();
+  });
+}
+
+/* push GitHub */
+async function framework(sha){
+  try{
+    const f=await gh('/contents/package.json?ref='+sha);
+    const j=JSON.parse(atob(f.content.replace(/\s/g,'')));
+    const d={...j.dependencies,...j.devDependencies};
+    return d.next?'nextjs':d.vite?'vite':d['react-scripts']?'create-react-app':null;
+  }catch{return null}
+}
+async function link(sha,branch){
+  const info=await gh('');
+  const found=await vc('/v10/projects?repoUrl='+encodeURIComponent('https://github.com/'+info.full_name));
+  let project=(found.projects||found)[0],id;
+  const start=()=>startDeploy({name:project.name,project:project.id,...(branch===info.default_branch?{target:'production'}:{}),gitSource:{type:'github',repoId:info.id,ref:branch,sha}});
+  if(!project){
+    log('Menyambungkan ke Vercel…');
+    const name=info.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/-{3,}/g,'--');
+    project=await vc('/v11/projects','POST',{name,framework:await framework(sha),gitRepository:{type:'github',repo:info.full_name}});
+    id=(await start()).id;
+  }else{
+    log('Menunggu Vercel…');
+    for(let i=0;i<10&&!id;i++){
+      await wait(3000);
+      const list=await vc('/v6/deployments?limit=20&projectId='+project.id);
+      id=list.deployments.find(d=>d.meta?.githubCommitSha===sha)?.uid;
+    }
+    if(!id)id=(await start()).id;
+  }
+  await finish(id,project.name);
+}
+function push(){
+  const list=[...$('files').files];
+  run($('pushBtn'),async()=>{
+    if(!$('token').value.trim())throw new Error('Isi token GitHub di menu Info dulu.');
+    if(!/^[\w.-]+\/[\w.-]+$/.test($('repo').value.trim()))throw new Error('Isi repo (username/nama-repo) dulu.');
+    if(!list.length)throw new Error('Pilih file dulu.');
+    save();say('Membaca file…');
+    const files=await collect(list);
+    if(!files.length)throw new Error('Tidak ada file yang bisa diupload.');
+    const branch=$('branch').value.trim()||'main',ref=branch.split('/').map(encodeURIComponent).join('/');
+    const message=$('msg').value.trim()||'Update dari HP '+new Date().toLocaleString('id');
+    let head;
+    try{head=(await gh('/git/ref/heads/'+ref)).object.sha}
+    catch(e){
+      if(e.status===409){
+        await gh('/contents/.gitkeep','PUT',{message:'Mulai repo',content:''});
+        const def=(await gh('')).default_branch;head=(await gh('/git/ref/heads/'+def)).object.sha;
+        if(def!==branch)await gh('/git/refs','POST',{ref:'refs/heads/'+branch,sha:head});
+      }else if(e.status===404)throw new Error('Repo atau branch tidak ditemukan, atau token tidak punya akses.');
+      else throw e;
+    }
+    const base=(await gh('/git/commits/'+head)).tree.sha,tree=[];
+    for(const [i,f] of files.entries()){
+      log(`(${i+1}/${files.length}) ${f.path}`);
+      const b=await gh('/git/blobs','POST',{content:f.data,encoding:'base64'});
+      tree.push({path:f.path,mode:'100644',type:'blob',sha:b.sha});
+    }
+    const t=await gh('/git/trees','POST',{base_tree:base,tree});
+    if(t.sha===base){log('Tidak ada perubahan, jadi tidak ada commit baru.');return}
+    const c=await gh('/git/commits','POST',{message,tree:t.sha,parents:[head]});
+    await gh('/git/refs/heads/'+ref,'PATCH',{sha:c.sha});
+    log('✅ Berhasil push '+files.length+' file.');
+    const a=document.createElement('a');a.href=c.html_url;a.textContent='Lihat commit';a.target='_blank';a.rel='noopener';$('log').append('\n',a);
+    $('files').value='';
+    if($('vtoken').value.trim())await link(c.sha,branch);
+  });
+}
+
+/* repo */
+function showRepos(){
+  const q=$('find').value.trim().toLowerCase();
+  $('list').replaceChildren(...repos.filter(r=>r.name.toLowerCase().includes(q)).map(r=>{
+    const b=document.createElement('button');b.textContent=r.name+(r.private?' · privat':'');
+    b.onclick=()=>{$('repo').value=r.full_name;$('branch').value=r.default_branch;save();tab('push');say('Repo dipilih: '+r.full_name)};
+    return b;
+  }));
+}
+async function loadRepos(){
+  if(!$('token').value.trim())return say('Isi token GitHub di menu Info dulu.');
+  say('Memuat daftar repo…');
+  try{
+    const all=[];
+    for(let page=1;;page++){const part=await api('/user/repos?affiliation=owner&sort=pushed&per_page=100&page='+page);all.push(...part);if(part.length<100)break}
+    repos=all;showRepos();say(all.length+' repo. Tekan salah satu untuk push.');
+  }catch(e){say('❌ '+e.message)}
+}
+function createRepo(){
+  run($('create'),async()=>{
+    const name=$('newrepo').value.trim();
+    if(!$('token').value.trim()||!/^[\w.-]+$/.test(name))throw new Error('Isi token GitHub (menu Info) dan nama repo tanpa spasi.');
+    say('Membuat repo…');
+    try{
+      const r=await api('/user/repos','POST',{name,private:$('priv').checked,auto_init:true});
+      $('repo').value=r.full_name;$('branch').value=r.default_branch;save();tab('push');
+      log('✅ Repo '+r.full_name+' dibuat. Sekarang pilih file.');
+    }catch(e){throw new Error(e.message+(e.status===403?' (token perlu All repositories dan Administration: Read and write)':e.status===422?' (nama mungkin sudah dipakai)':''))}
+  });
+}
+
+/* tampilan */
+function ui(){
+  for(const b of $('src').children)b.classList.toggle('on',b.dataset.v===src);
+  $('code').hidden=src!=='html';$('zip').hidden=src!=='zip';
+  $('name').disabled=!!editing;$('cancel').hidden=!editing;
+  $('go').textContent=editing?'⟳ Kirim update':'▶ Deploy sekarang';
+}
+function drawSites(){
+  $('sites').replaceChildren(...sites().map(x=>{
+    const d=document.createElement('div');d.className='site';
+    const b=document.createElement('b');b.textContent=x.name;
+    const a=document.createElement('a');a.href=a.textContent=x.url;a.target='_blank';a.rel='noopener';
+    const row=document.createElement('div');row.className='seg';
+    const up=document.createElement('button');up.textContent='Update';up.onclick=()=>{editing=x.name;$('name').value=x.name;ui();tab('deploy')};
+    const del=document.createElement('button');del.textContent='Hapus';del.onclick=()=>remove(x.name,del);
+    row.append(up,del);d.append(b,document.createElement('br'),a,row);return d;
+  }));
+  if(!sites().length)$('sites').textContent='Belum ada website.';
+}
+function remove(name,btn){
+  if(!$('vtoken').value.trim())return say('Isi token Vercel di menu Info dulu.');
+  if(!confirm(`Hapus permanen project ${name} di Vercel?`))return;
+  run(btn,async()=>{
+    try{await vc('/v9/projects/'+name,'DELETE')}catch(e){if(e.status!==404)throw e}
+    write('dnp_sites',sites().filter(x=>x.name!==name));drawSites();say('Dihapus: '+name);
+  });
+}
+function tab(t){
+  for(const id of['deploy','push','repos','history','info'])$(id).hidden=id!==t;
+  for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.t===t);
+  if(t==='history')drawSites();
+}
+for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{tab(b.dataset.t);if(b.dataset.t==='repos')loadRepos()};
+for(const b of $('src').children)b.onclick=()=>{src=b.dataset.v;ui()};
+$('go').onclick=deploy;$('cancel').onclick=()=>{editing=null;$('name').value='';ui()};
+$('pushBtn').onclick=push;$('files').onchange=()=>{if($('auto').checked)push()};
+$('create').onclick=createRepo;$('find').oninput=showRepos;
+ui();tab('deploy');
+</script>
+</body>
+</html>
