@@ -115,12 +115,6 @@ h1,.site a,.log{overflow-wrap:anywhere}
       <button class="go" id="pushBtn"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Push ke GitHub</button>
       <p class="mu" style="margin-top:8px">Kalau token Vercel diisi di Info, hasil push langsung dibuatkan link.</p>
     </div>
-    <div class="box" id="undobox">
-      <h2>Uncommit</h2>
-      <p class="mu">Batalkan commit di repo dan branch yang diisi di atas.</p>
-      <button class="go" id="loadCommits"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Lihat commit</button>
-      <div id="commits"></div>
-    </div>
   </section>
 
   <section id="repos" hidden>
@@ -364,73 +358,12 @@ function push(){
   });
 }
 
-/* uncommit */
-const refPath=b=>b.split('/').map(encodeURIComponent).join('/');
-function loadCommits(btn){
-  run(btn,async()=>{
-    if(!$('token').value.trim())throw new Error('Isi token GitHub di menu Info dulu.');
-    if(!/^[\w.-]+\/[\w.-]+$/.test($('repo').value.trim()))throw new Error('Isi repo (username/nama-repo) dulu.');
-    save();say('Memuat commit…');
-    await drawCommits();
-    log('Pilih commit di kotak Uncommit.');
-  });
-}
-async function drawCommits(){
-  const repo=$('repo').value.trim(),branch=$('branch').value.trim()||'main';
-  const list=await gh('/commits?per_page=10&sha='+encodeURIComponent(branch));
-  const head=list[0];
-  $('commits').replaceChildren(...list.map((c,i)=>{
-    const d=document.createElement('div');d.className='site';
-    const b=document.createElement('b');b.textContent=c.commit.message.split('\n')[0];
-    const m=document.createElement('p');m.className='mu';
-    m.textContent=c.sha.slice(0,7)+' · '+new Date(c.commit.committer.date).toLocaleString('id')+(i?'':' · terbaru');
-    const row=document.createElement('div');row.className='seg';
-    const add=(text,mode)=>{const x=document.createElement('button');x.textContent=text;x.onclick=()=>uncommit(x,{mode,repo,branch,head,target:c});row.append(x)};
-    if(i)add('Kembali ke sini','restore');
-    else if(c.parents.length){add('Batalkan','revert');add('Hapus permanen','drop')}
-    d.append(b,m,row);return d;
-  }));
-  if(!list.length)$('commits').textContent='Belum ada commit.';
-}
-function uncommit(btn,{mode,repo,branch,head,target}){
-  if(busy)return;
-  const name=target.sha.slice(0,7)+' di '+repo+' ('+branch+')';
-  const ask={revert:'Batalkan commit '+name+'?\nIsi file kembali ke sebelum commit ini. Riwayat tetap ada.',
-    restore:'Kembalikan isi file ke commit '+name+'?\nPerubahan sesudahnya dibatalkan. Riwayat tetap ada.',
-    drop:'HAPUS PERMANEN commit '+name+' dari riwayat?\nPerubahan di commit ini hilang dari branch.'};
-  if(!confirm(ask[mode]))return;
-  run(btn,async()=>{
-    if($('repo').value.trim()!==repo||($('branch').value.trim()||'main')!==branch)throw new Error('Repo atau branch berubah. Tekan "Lihat commit" lagi.');
-    say('Memproses…');
-    const ref=refPath(branch);
-    if((await gh('/git/ref/heads/'+ref)).object.sha!==head.sha)throw new Error('Ada commit baru. Tekan "Lihat commit" lagi.');
-    let sha;
-    if(mode==='drop'){
-      sha=head.parents[0].sha;
-      await gh('/git/refs/heads/'+ref,'PATCH',{sha,force:true});
-      log('Commit dihapus. Kalau salah, SHA lamanya: '+head.sha);
-    }else{
-      const tree=mode==='revert'?(await gh('/git/commits/'+head.parents[0].sha)).tree.sha:target.commit.tree.sha;
-      if(tree===head.commit.tree.sha)return log('Isi file sudah sama, tidak ada yang diubah.');
-      const message=mode==='revert'?'Revert "'+head.commit.message.split('\n')[0]+'"':'Kembali ke '+target.sha.slice(0,7);
-      sha=(await gh('/git/commits','POST',{message,tree,parents:[head.sha]})).sha;
-      await gh('/git/refs/heads/'+ref,'PATCH',{sha});
-      log('Berhasil uncommit.');
-    }
-    await drawCommits();
-    if(!$('vtoken').value.trim()||mode==='drop')return log('Kalau repo tersambung ke Vercel, websitenya ikut diperbarui.');
-    const found=await vc('/v10/projects?repoUrl='+encodeURIComponent('https://github.com/'+repo));
-    if((found.projects||found)[0])await link(sha,branch);
-  });
-}
-const clearCommits=()=>$('commits').replaceChildren();
-
 /* repo */
 function showRepos(){
   const q=$('find').value.trim().toLowerCase();
   $('list').replaceChildren(...repos.filter(r=>r.name.toLowerCase().includes(q)).map(r=>{
     const b=document.createElement('button');b.textContent=r.name+(r.private?' · privat':'');
-    b.onclick=()=>{$('repo').value=r.full_name;$('branch').value=r.default_branch;clearCommits();save();tab('push');say('Repo dipilih: '+r.full_name)};
+    b.onclick=()=>{$('repo').value=r.full_name;$('branch').value=r.default_branch;save();tab('push');say('Repo dipilih: '+r.full_name)};
     return b;
   }));
 }
@@ -528,9 +461,7 @@ $('gitrepo').onchange=pick;
 $('token').addEventListener('change',()=>{repos=[]});
 $('go').onclick=deploy;$('cancel').onclick=()=>{editing=null;$('name').value='';ui()};
 $('pushBtn').onclick=push;$('files').onchange=()=>{if($('auto').checked)push()};
-$('create').onclick=createRepo;$('loadCommits').onclick=()=>loadCommits($('loadCommits'));
-for(const k of['repo','branch','token'])$(k).addEventListener('input',clearCommits);
-$('find').oninput=showRepos;
+$('create').onclick=createRepo;$('find').oninput=showRepos;
 new MutationObserver(()=>{const b=$('logbox');if(b.hidden){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'nearest'})}}).observe($('log'),{childList:true,characterData:true,subtree:true});
 ui();tab('deploy');gitRepos();
 </script>
