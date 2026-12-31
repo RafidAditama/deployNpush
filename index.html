@@ -35,6 +35,8 @@ textarea{height:180px;font:12.5px/1.5 ui-monospace,monospace;resize:vertical}
 .seg button.on{background:var(--navy);color:#fff}
 .name{display:flex;gap:8px;align-items:center}
 .go{width:100%;margin-top:16px;background:var(--red);color:#fff;border-radius:30px;font-size:19px;letter-spacing:.03em;box-shadow:4px 4px 0 var(--navy)}
+.con{margin-top:6px}.con .go{font-size:16px}.site .seg{flex-wrap:wrap}
+.linkbox{background:var(--teal);scroll-margin-bottom:100px;animation:pop .4s both}.linkbox a{display:block;overflow-wrap:anywhere;font-size:16px;margin-bottom:12px}.linkbox .seg{margin:0}
 #cancel{background:#fff;color:var(--navy)}
 #create{background:var(--teal);color:var(--navy)}
 .ck{display:flex;gap:10px;align-items:center;margin-top:10px;font-weight:600}
@@ -143,6 +145,8 @@ h1,.site a,.log{overflow-wrap:anywhere}
     <div class="box"><h2>Info</h2><p class="mu">Token Vercel diteruskan lewat server situs ini tanpa disimpan. Token GitHub langsung ke GitHub. Jangan centang "Simpan" di HP orang lain. ZIP deploy maks. 3 MB dan harus berisi index.html.</p></div>
   </section>
 
+  <div class="box linkbox" id="linkbox" hidden><h2>Website online</h2><a id="sitelink" target="_blank" rel="noopener"></a>
+    <div class="seg"><button id="copy">Salin link</button><button id="open">Buka</button></div></div>
   <div class="box logbox" id="logbox" hidden><h2>Log</h2><div class="log" id="log" role="status"></div></div>
 </main>
 <nav><button data-t="deploy"><svg class="i" aria-hidden="true"><use href="#i-rocket"/></svg>Deploy</button><button data-t="push"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Push</button><button data-t="repos"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Repo</button><button data-t="history"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Riwayat</button><button data-t="info"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Info</button></nav>
@@ -153,7 +157,7 @@ const $=id=>document.getElementById(id);
 const read=(k,d)=>{try{return JSON.parse(localStorage.getItem(k))||d}catch{return d}};
 const write=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch{}};
 const sites=()=>read('dnp_sites',read('kilat',[]));
-const addSite=(name,url)=>write('dnp_sites',[{name,url},...sites().filter(x=>x.name!==name)]);
+const addSite=(name,url,git)=>write('dnp_sites',[{name,url,git:git||sites().find(x=>x.name===name)?.git},...sites().filter(x=>x.name!==name)]);
 const log=t=>$('log').append(($('log').textContent?'\n':'')+t);
 const say=t=>$('log').textContent=t;
 const wait=ms=>new Promise(ok=>setTimeout(ok,ms));
@@ -198,10 +202,12 @@ async function collect(list){
 
 /* Vercel */
 function showLink(url){
-  const a=document.createElement('a');a.href=a.textContent=url;a.target='_blank';a.rel='noopener';
-  const b=document.createElement('button');b.textContent='Salin link';b.style.marginLeft='8px';
-  b.onclick=()=>navigator.clipboard.writeText(url).then(()=>b.textContent='Tersalin',()=>b.textContent='Gagal salin');
-  $('log').append('\nSudah online:\n',a,b);
+  const a=$('sitelink');a.href=a.textContent=url;
+  $('copy').textContent='Salin link';
+  $('copy').onclick=()=>navigator.clipboard.writeText(url).then(()=>$('copy').textContent='Tersalin',()=>$('copy').textContent='Gagal salin');
+  $('open').onclick=()=>window.open(url,'_blank','noopener');
+  $('linkbox').hidden=false;$('linkbox').scrollIntoView({behavior:'smooth',block:'nearest'});
+  log('Selesai.');
 }
 async function finish(id,name){
   log('Build berjalan…');
@@ -218,7 +224,7 @@ async function finish(id,name){
 }
 const startDeploy=body=>vc('/v13/deployments?skipAutoDetectionConfirmation=1','POST',body);
 async function run(btn,job){
-  if(busy)return;busy=true;btn.disabled=true;
+  if(busy)return;busy=true;btn.disabled=true;$('linkbox').hidden=true;
   try{await job()}catch(e){log('Gagal: '+e.message)}
   busy=false;btn.disabled=false;
 }
@@ -246,7 +252,7 @@ function fill(cur){
   pick();
 }
 async function gitRepos(){
-  if($('token').value.trim()&&!repos.length)await loadRepos();
+  if($('token').value.trim()&&!repos.length)await loadRepos(true);
   fill($('gitrepo').value);
 }
 function pick(){
@@ -361,14 +367,14 @@ function showRepos(){
     return b;
   }));
 }
-async function loadRepos(){
+async function loadRepos(quiet){
   if(!$('token').value.trim())return say('Isi token GitHub di menu Info dulu.');
-  say('Memuat daftar repo…');
+  if(!quiet&&!repos.length)$('list').textContent='Memuat daftar repo…';
   try{
     const all=[];
     for(let page=1;;page++){const part=await api('/user/repos?affiliation=owner&sort=pushed&per_page=100&page='+page);all.push(...part);if(part.length<100)break}
-    repos=all;showRepos();say(all.length+' repo. Tekan salah satu untuk push.');
-  }catch(e){say('Gagal: '+e.message)}
+    repos=all;showRepos();
+  }catch(e){if(!quiet){$('list').textContent='';say('Gagal: '+e.message)}}
 }
 function createRepo(){
   run($('create'),async()=>{
@@ -398,9 +404,42 @@ function drawSites(){
     const row=document.createElement('div');row.className='seg';
     const up=document.createElement('button');up.textContent='Update';up.onclick=()=>{editing=x.name;$('name').value=x.name;ui();tab('deploy')};
     const del=document.createElement('button');del.textContent='Hapus';del.onclick=()=>remove(x.name,del);
-    row.append(up,del);d.append(b,document.createElement('br'),a,row);return d;
+    const con=document.createElement('button');con.textContent='Connect Git';con.onclick=()=>connectForm(x,d,con);
+    row.append(up,con,del);d.append(b,document.createElement('br'),a);
+    if(x.git){const g=document.createElement('p');g.className='mu';g.textContent='Git: '+x.git;d.append(g)}
+    d.append(row);return d;
   }));
   if(!sites().length)$('sites').textContent='Belum ada website.';
+}
+async function connectForm(site,box,btn){
+  const old=box.querySelector('.con');if(old)return old.remove();
+  if(!$('token').value.trim()||!$('vtoken').value.trim())return say('Isi token GitHub dan Vercel di menu Info dulu.');
+  btn.disabled=true;if(!repos.length)await loadRepos(false);btn.disabled=false;
+  if(box.querySelector('.con'))return;
+  const f=document.createElement('div');f.className='con';
+  f.innerHTML='<label class="l">Repo GitHub<select></select></label><label class="l">File website (opsional, ZIP atau beberapa file)<input type="file" multiple></label><p class="mu">Tanpa file: hanya disambungkan, website berubah saat push berikutnya. Isi repo akan menggantikan isi website.</p><button class="go">Sambungkan</button>';
+  const sel=f.querySelector('select'),go=f.querySelector('button');
+  sel.append(new Option('Pilih repo…',''),new Option('Repo baru (nama sama dengan website)','+new'),...repos.map(r=>new Option(r.name+(r.private?' · privat':''),r.full_name)));
+  go.onclick=()=>run(go,async()=>{
+    let full=sel.value,branch;
+    if(!full)throw new Error('Pilih repo dulu.');
+    const list=[...f.querySelector('input').files];
+    say('Menyiapkan…');
+    const files=list.length?await collect(list):null;
+    await vc('/v9/projects/'+site.name);
+    if(full==='+new'){
+      const r=await api('/user/repos','POST',{name:site.name,private:true,auto_init:true});
+      repos=[r,...repos];full=r.full_name;branch=r.default_branch;
+    }else branch=repos.find(r=>r.full_name===full).default_branch;
+    log('Menyambungkan '+site.name+' ke '+full+'…');
+    await vc('/v9/projects/'+site.name+'/link','POST',{type:'github',repo:full});
+    addSite(site.name,site.url,full);
+    $('repo').value=full;$('branch').value=branch;save();
+    log('Berhasil tersambung.');
+    if(files){const c=await commitFiles(files,'Connect dari deployNpush');if(!c.same)await link(c.sha,c.branch)}
+    drawSites();
+  });
+  f.append(go);box.append(f);
 }
 function remove(name,btn){
   if(!$('vtoken').value.trim())return say('Isi token Vercel di menu Info dulu.');
@@ -411,7 +450,7 @@ function remove(name,btn){
   });
 }
 function tab(t){
-  if(!busy)$('logbox').hidden=true;
+  if(!busy)$('logbox').hidden=$('linkbox').hidden=true;
   for(const id of['deploy','push','repos','history','info'])$(id).hidden=id!==t;
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.t===t);
   if(t==='history')drawSites();

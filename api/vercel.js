@@ -4,6 +4,7 @@ const ALLOW = [
   ['DELETE', /^\/v9\/projects\/[\w.-]+$/],
   ['GET', /^\/v10\/projects\?repoUrl=[\w%.~-]+$/],
   ['POST', /^\/v11\/projects$/],
+  ['POST', /^\/v9\/projects\/[\w.-]+\/link$/],
   ['POST', /^\/v13\/deployments\?skipAutoDetectionConfirmation=1$/],
   ['GET', /^\/v13\/deployments\/\w+$/],
   ['GET', /^\/v6\/deployments\?limit=20&projectId=\w+$/]
