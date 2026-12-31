@@ -3,6 +3,7 @@
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>deployNpush</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
 body{font:14px/1.5 system-ui,sans-serif;background:#0b0f14 radial-gradient(700px 400px at 50% -10%,rgba(0,114,255,.25),transparent) fixed;color:#f5f7fa;padding:20px 14px 100px}
@@ -13,8 +14,8 @@ h2{font-size:15px;margin-bottom:10px}
 .seg{display:flex;gap:6px;margin-bottom:10px}
 button,input,textarea,.file{font:inherit;color:inherit;border-radius:14px;border:1px solid #ffffff1f;background:#1b222c;padding:11px 14px}
 button{cursor:pointer;font-weight:600}button:disabled{opacity:.5}
-.seg button{flex:1;border-radius:30px}.on,.go{background:linear-gradient(135deg,#00c6ff,#0072ff)!important;border-color:transparent!important}
-input,textarea{width:100%}textarea{height:180px;font:12.5px/1.5 ui-monospace,monospace;resize:vertical}
+.seg button{flex:1;padding-left:6px;padding-right:6px;border-radius:30px}.on,.go{background:linear-gradient(135deg,#00c6ff,#0072ff)!important;border-color:transparent!important}
+input,textarea,select{width:100%}select{font:inherit;color:inherit;border-radius:14px;border:1px solid #ffffff1f;background:#1b222c;padding:11px 14px}textarea{height:180px;font:12.5px/1.5 ui-monospace,monospace;resize:vertical}
 .go{width:100%;margin-top:12px}
 .name{display:flex;gap:8px;align-items:center}
 .site{padding:12px 0;border-bottom:1px solid #ffffff14}.site a{color:#00c6ff;overflow-wrap:anywhere}.site .seg{margin:8px 0 0}
@@ -27,19 +28,56 @@ label.l{display:block;color:#929ba8;font-size:12.5px;margin:10px 0 4px}a{color:#
 nav button{padding:9px 2px;font-size:11.5px;line-height:1.3}
 #list button{display:block;width:100%;margin-top:8px;text-align:left;overflow-wrap:anywhere}
 .log{white-space:pre-wrap;font:12px/1.7 ui-monospace,monospace;color:#929ba8;overflow-wrap:anywhere}
+
+:root{--ink:#161514;--lime:#c8f526;--cream:#f4fbe0;--card:#1d1c1a}
+body{font-family:'Inter Tight',Inter,system-ui,sans-serif;background:var(--ink) linear-gradient(#ffffff0a 1px,transparent 1px) 0 0/100% 140px fixed;background-image:linear-gradient(#ffffff0a 1px,transparent 1px),linear-gradient(90deg,#ffffff0a 1px,transparent 1px);background-size:135px 135px;color:var(--cream)}
+.hero{position:relative;min-height:170px;padding-top:6px}
+.hero small{display:block;text-transform:uppercase;font-size:12px;font-weight:500;letter-spacing:.02em}
+.hero h1{font-size:clamp(40px,12vw,58px);font-weight:500;letter-spacing:-.045em;line-height:.98;margin-top:8px}.hero h1 b{color:var(--lime);font-weight:500;display:block}
+.hero .bot{position:absolute;right:0;bottom:-16px;width:112px}
+.hero .spark{position:absolute;right:120px;top:0;width:24px}
+h2{font-size:22px;font-weight:500;letter-spacing:-.02em}
+.mu,label.l,.log{color:#b9bcae}a,.site a,#log a{color:var(--lime)}
+.box{background:var(--card);border:1px solid #ffffff1a;border-radius:18px}
+button,input,textarea,select{background:#262522;border-color:#ffffff1f}
+input,textarea,select{border-radius:14px}input:focus,textarea:focus,select:focus{outline:2px solid var(--lime);outline-offset:1px}
+input[type=checkbox]{accent-color:var(--lime)}
+button{border-radius:16px;font-weight:500}
+.seg{flex-wrap:wrap}.seg button{border-radius:16px;background:var(--cream);color:var(--ink);border:0;white-space:nowrap}
+.on,.go{background:var(--lime)!important;color:var(--ink)!important;border-color:transparent!important}
+.go{border-radius:30px;font-size:17px;padding:13px}
+#cancel{background:var(--cream)!important}
+nav{background:#1d1c1af2;border-color:#c8f52666;border-radius:24px}nav button{color:var(--cream);border-radius:18px}
+::placeholder{color:#8b8d82}
+:focus-visible{outline:2px solid var(--lime);outline-offset:2px}
 </style>
 </head>
 <body>
 <main>
-  <h1>deploy<b>N</b>push</h1>
-  <p class="mu">Deploy ke Vercel dan push ke GitHub dari HP.</p>
+  <header class="hero">
+    <small>Deploy cepat<br>Push dari HP</small>
+    <svg class="spark" viewBox="0 0 8 8" fill="#c8f526" aria-hidden="true"><path d="M3 0h2v2h1v1h2v2H6v1H5v2H3V6H2V5H0V3h2V2h1zM3 3v2h2V3z" fill-rule="evenodd"/></svg>
+    <h1>deploy<b>Npush</b></h1>
+    <svg class="bot" viewBox="0 0 120 120" aria-hidden="true">
+      <path d="M60 30V12" stroke="#c8f526" stroke-width="5"/><circle cx="60" cy="10" r="8" fill="#f4fbe0"/>
+      <rect x="18" y="28" width="84" height="70" rx="34" fill="#c8f526"/>
+      <circle cx="45" cy="58" r="11" fill="#fff"/><circle cx="75" cy="58" r="11" fill="#fff"/><circle cx="48" cy="60" r="5" fill="#161514"/><circle cx="78" cy="60" r="5" fill="#161514"/>
+      <path d="M49 79q11 9 22 0" stroke="#161514" stroke-width="4" fill="none" stroke-linecap="round"/>
+      <path d="M42 98v16M78 98v16" stroke="#c8f526" stroke-width="10" stroke-linecap="round"/>
+    </svg>
+  </header>
 
   <section id="deploy">
     <div class="box">
       <h2>1. Sumber kode</h2>
-      <div class="seg" id="src"><button data-v="html">&lt;/&gt; Kode HTML</button><button data-v="zip">🗂️ File ZIP</button></div>
+      <div class="seg" id="src"><button data-v="html">&lt;/&gt; Kode HTML</button><button data-v="zip">🗂️ File ZIP</button><button data-v="git">🔗 Connect Git</button></div>
       <textarea id="code" spellcheck="false" aria-label="Kode HTML" placeholder="<!DOCTYPE html>&#10;<h1>Halo Dunia!</h1>"></textarea>
       <input id="zip" type="file" accept=".zip" hidden aria-label="File ZIP">
+      <div id="gitbox" hidden>
+        <label class="l" for="gitrepo">Repo GitHub</label><select id="gitrepo"></select>
+        <label class="l" for="gitbranch">Branch</label><input id="gitbranch" autocapitalize="off" spellcheck="false">
+        <p class="mu" style="margin-top:8px">Perlu token GitHub dan Vercel di Info, dan <a href="https://github.com/apps/vercel" target="_blank" rel="noopener">Vercel GitHub App</a> terpasang. Setelah tersambung, setiap push otomatis di-deploy.</p>
+      </div>
     </div>
     <div class="box">
       <h2>2. Nama website</h2>
@@ -170,7 +208,29 @@ async function run(btn,job){
   try{await job()}catch(e){log('❌ '+e.message)}
   busy=false;btn.disabled=false;
 }
+function connect(){
+  run($('go'),async()=>{
+    const repo=$('gitrepo').value,branch=$('gitbranch').value.trim()||'main',name=$('name').value.trim().toLowerCase();
+    say('Menyambungkan repo…');
+    if(!$('token').value.trim()||!$('vtoken').value.trim())throw new Error('Isi token GitHub dan Vercel di menu Info dulu.');
+    if(!repo)throw new Error('Pilih repo dulu.');
+    if(name&&!/^[a-z0-9][a-z0-9-]{1,50}[a-z0-9]$/.test(name))throw new Error('Nama: 3-52 huruf kecil, angka, atau tanda hubung.');
+    $('repo').value=repo;$('branch').value=branch;save();
+    const sha=(await gh('/git/ref/heads/'+branch.split('/').map(encodeURIComponent).join('/'))).object.sha;
+    await link(sha,branch,name);
+  });
+}
+async function gitRepos(){
+  if(!$('token').value.trim())return say('Isi token GitHub di menu Info dulu.');
+  if(!repos.length)await loadRepos();
+  const sel=$('gitrepo'),cur=sel.value||$('repo').value;
+  sel.replaceChildren(new Option('Pilih repo…',''),...repos.map(r=>new Option(r.name+(r.private?' · privat':''),r.full_name)));
+  sel.value=repos.some(r=>r.full_name===cur)?cur:'';
+  pick();
+}
+function pick(){const r=repos.find(x=>x.full_name===$('gitrepo').value);$('gitbranch').value=r?r.default_branch:''}
 function deploy(){
+  if(src==='git')return connect();
   run($('go'),async()=>{
     const name=$('name').value.trim().toLowerCase();
     say('Menyiapkan file…');
@@ -202,14 +262,14 @@ async function framework(sha){
     return d.next?'nextjs':d.vite?'vite':d['react-scripts']?'create-react-app':null;
   }catch{return null}
 }
-async function link(sha,branch){
+async function link(sha,branch,wanted){
   const info=await gh('');
   const found=await vc('/v10/projects?repoUrl='+encodeURIComponent('https://github.com/'+info.full_name));
   let project=(found.projects||found)[0],id;
   const start=()=>startDeploy({name:project.name,project:project.id,...(branch===info.default_branch?{target:'production'}:{}),gitSource:{type:'github',repoId:info.id,ref:branch,sha}});
   if(!project){
     log('Menyambungkan ke Vercel…');
-    const name=info.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/-{3,}/g,'--');
+    const name=wanted||info.name.toLowerCase().replace(/[^a-z0-9._-]+/g,'-').replace(/-{3,}/g,'--');
     project=await vc('/v11/projects','POST',{name,framework:await framework(sha),gitRepository:{type:'github',repo:info.full_name}});
     id=(await start()).id;
   }else{
@@ -295,7 +355,8 @@ function createRepo(){
 /* tampilan */
 function ui(){
   for(const b of $('src').children)b.classList.toggle('on',b.dataset.v===src);
-  $('code').hidden=src!=='html';$('zip').hidden=src!=='zip';
+  $('code').hidden=src!=='html';$('zip').hidden=src!=='zip';$('gitbox').hidden=src!=='git';
+  $('src').lastElementChild.disabled=!!editing;$('name').placeholder=src==='git'?'opsional':'webkeren';
   $('name').disabled=!!editing;$('cancel').hidden=!editing;
   $('go').textContent=editing?'⟳ Kirim update':'▶ Deploy sekarang';
 }
@@ -305,7 +366,7 @@ function drawSites(){
     const b=document.createElement('b');b.textContent=x.name;
     const a=document.createElement('a');a.href=a.textContent=x.url;a.target='_blank';a.rel='noopener';
     const row=document.createElement('div');row.className='seg';
-    const up=document.createElement('button');up.textContent='Update';up.onclick=()=>{editing=x.name;$('name').value=x.name;ui();tab('deploy')};
+    const up=document.createElement('button');up.textContent='Update';up.onclick=()=>{editing=x.name;if(src==='git')src='html';$('name').value=x.name;ui();tab('deploy')};
     const del=document.createElement('button');del.textContent='Hapus';del.onclick=()=>remove(x.name,del);
     row.append(up,del);d.append(b,document.createElement('br'),a,row);return d;
   }));
@@ -325,7 +386,9 @@ function tab(t){
   if(t==='history')drawSites();
 }
 for(const b of document.querySelectorAll('nav button'))b.onclick=()=>{tab(b.dataset.t);if(b.dataset.t==='repos')loadRepos()};
-for(const b of $('src').children)b.onclick=()=>{src=b.dataset.v;ui()};
+for(const b of $('src').children)b.onclick=()=>{src=b.dataset.v;ui();if(src==='git')gitRepos()};
+$('gitrepo').onchange=pick;
+$('token').addEventListener('change',()=>{repos=[]});
 $('go').onclick=deploy;$('cancel').onclick=()=>{editing=null;$('name').value='';ui()};
 $('pushBtn').onclick=push;$('files').onchange=()=>{if($('auto').checked)push()};
 $('create').onclick=createRepo;$('find').oninput=showRepos;
