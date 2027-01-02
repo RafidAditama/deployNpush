@@ -52,6 +52,7 @@ nav{position:fixed;left:50%;bottom:12px;transform:translateX(-50%);display:flex;
 nav button{flex:1;flex-direction:column;gap:2px;border:0;background:none;border-radius:18px;padding:8px 2px;font-size:11px}
 nav button.on{background:var(--yel)}
 [hidden]{display:none!important}
+.toast{position:fixed;z-index:9;top:16px;left:50%;translate:-50% 0;width:min(360px,92vw);display:flex;align-items:center;justify-content:space-between;gap:12px;background:var(--teal);border:2.5px solid var(--navy);border-radius:20px;box-shadow:4px 4px 0 var(--navy);padding:12px 16px;font-weight:800;animation:pop .4s both}
 /* gerak */
 @keyframes up{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:none}}
 @keyframes pop{0%{opacity:0;transform:scale(.7)}70%{transform:scale(1.06)}100%{opacity:1;transform:none}}
@@ -155,6 +156,7 @@ h1,.site a,.log{overflow-wrap:anywhere}
     <div class="seg"><button id="copy">Salin link</button><button id="open">Buka</button></div></div>
   <div class="box logbox" id="logbox" hidden><h2>Log</h2><div class="log" id="log" role="status"></div></div>
 </main>
+<div class="toast" id="toast" role="alert" hidden><span id="toasttext"></span><button id="toastok">OK</button></div>
 <nav><button data-t="deploy"><svg class="i" aria-hidden="true"><use href="#i-rocket"/></svg>Deploy</button><button data-t="push"><svg class="i" aria-hidden="true"><use href="#i-up"/></svg>Push</button><button data-t="repos"><svg class="i" aria-hidden="true"><use href="#i-folder"/></svg>Repo</button><button data-t="history"><svg class="i" aria-hidden="true"><use href="#i-clock"/></svg>Riwayat</button><button data-t="info"><svg class="i" aria-hidden="true"><use href="#i-key"/></svg>Info</button></nav>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
@@ -213,7 +215,14 @@ function showLink(url){
   $('copy').onclick=()=>navigator.clipboard.writeText(url).then(()=>$('copy').textContent='Tersalin',()=>$('copy').textContent='Gagal salin');
   $('open').onclick=()=>window.open(url,'_blank','noopener');
   $('linkbox').hidden=false;$('linkbox').scrollIntoView({behavior:'smooth',block:'nearest'});
-  log('Selesai.');
+}
+let timer;
+function closeDone(){clearTimeout(timer);$('toast').hidden=$('linkbox').hidden=true}
+/* sukses: log dibersihkan, pop up dan link tampil 3 detik */
+function done(text,url){
+  say('');$('toasttext').textContent=text;$('toast').hidden=false;
+  if(url)showLink(url);
+  clearTimeout(timer);timer=setTimeout(closeDone,3000);
 }
 async function finish(id,name){
   log('Build berjalan…');
@@ -222,7 +231,7 @@ async function finish(id,name){
     if(d.readyState==='ERROR'||d.readyState==='CANCELED')throw new Error('Build gagal: '+(d.errorMessage||'cek log di Vercel'));
     if(d.readyState==='READY'){
       const url='https://'+((d.alias||[]).slice().sort((a,b)=>a.length-b.length)[0]||d.url);
-      addSite(name,url);return showLink(url);
+      addSite(name,url);return url;
     }
     await wait(3000);
   }
@@ -230,7 +239,7 @@ async function finish(id,name){
 }
 const startDeploy=body=>vc('/v13/deployments?skipAutoDetectionConfirmation=1','POST',body);
 async function run(btn,job){
-  if(busy)return;busy=true;btn.disabled=true;$('linkbox').hidden=true;
+  if(busy)return;busy=true;btn.disabled=true;closeDone();say('');
   try{await job()}catch(e){log('Gagal: '+e.message)}
   busy=false;btn.disabled=false;
 }
@@ -250,7 +259,7 @@ async function connect(name,files){
   let c;
   if(files){log('Menyimpan ke '+full+'…');c=await commitFiles(files,'Deploy dari deployNpush')}
   else{const b=branch||'main';c={branch:b,sha:(await gh('/git/ref/heads/'+b.split('/').map(encodeURIComponent).join('/'))).object.sha}}
-  await link(c.sha,c.branch,name);
+  done('Deploy berhasil!',await link(c.sha,c.branch,name));
 }
 function fill(cur){
   $('gitrepo').replaceChildren(new Option('Tidak usah (deploy langsung)',''),new Option('Repo baru (nama sama dengan website)','+new'),...repos.map(r=>new Option(r.name+(r.private?' · privat':''),r.full_name)));
@@ -286,8 +295,8 @@ function deploy(){
     log('Mengirim '+files.length+' file…');
     const d=await startDeploy({name,project:name,target:'production',files:files.map(f=>({file:f.path,data:f.data,encoding:'base64'})),projectSettings:{framework:null}});
     addSite(name,'https://'+d.url);
-    await finish(d.id,name);
-    editing=null;ui();
+    const url=await finish(d.id,name);
+    editing=null;ui();done('Deploy berhasil!',url);
   });
 }
 
@@ -319,7 +328,7 @@ async function link(sha,branch,wanted){
     }
     if(!id)id=(await start()).id;
   }
-  await finish(id,project.name);
+  return finish(id,project.name);
 }
 async function commitFiles(files,msg){
     const branch=$('branch').value.trim()||'main',ref=branch.split('/').map(encodeURIComponent).join('/');
@@ -344,8 +353,6 @@ async function commitFiles(files,msg){
     if(t.sha===base){log('Tidak ada perubahan, jadi tidak ada commit baru.');return{sha:head,branch,same:true}}
     const c=await gh('/git/commits','POST',{message,tree:t.sha,parents:[head]});
     await gh('/git/refs/heads/'+ref,'PATCH',{sha:c.sha});
-    log('Berhasil push '+files.length+' file.');
-    const a=document.createElement('a');a.href=c.html_url;a.textContent='Lihat commit';a.target='_blank';a.rel='noopener';$('log').append('\n',a);
     return{sha:c.sha,branch};
 }
 function push(){
@@ -360,7 +367,8 @@ function push(){
     const c=await commitFiles(files,$('msg').value.trim());
     if(c.same)return;
     $('files').value='';
-    if($('vtoken').value.trim())await link(c.sha,c.branch);
+    const url=$('vtoken').value.trim()?await link(c.sha,c.branch):null;
+    done('Push berhasil!',url);
   });
 }
 
@@ -408,19 +416,20 @@ function uncommit(btn,{mode,repo,branch,head,target}){
     if(mode==='drop'){
       sha=head.parents[0].sha;
       await gh('/git/refs/heads/'+ref,'PATCH',{sha,force:true});
-      log('Commit dihapus. Kalau salah, SHA lamanya: '+head.sha);
     }else{
       const tree=mode==='revert'?(await gh('/git/commits/'+head.parents[0].sha)).tree.sha:target.commit.tree.sha;
       if(tree===head.commit.tree.sha)return log('Isi file sudah sama, tidak ada yang diubah.');
       const message=mode==='revert'?'Revert "'+head.commit.message.split('\n')[0]+'"':'Kembali ke '+target.sha.slice(0,7);
       sha=(await gh('/git/commits','POST',{message,tree,parents:[head.sha]})).sha;
       await gh('/git/refs/heads/'+ref,'PATCH',{sha});
-      log('Berhasil uncommit.');
     }
-    await drawCommits();
-    if(!$('vtoken').value.trim()||mode==='drop')return log('Kalau repo tersambung ke Vercel, websitenya ikut diperbarui.');
-    const found=await vc('/v10/projects?repoUrl='+encodeURIComponent('https://github.com/'+repo));
-    if((found.projects||found)[0])await link(sha,branch);
+    clearCommits();
+    let url;
+    if($('vtoken').value.trim()&&mode!=='drop'){
+      const found=await vc('/v10/projects?repoUrl='+encodeURIComponent('https://github.com/'+repo));
+      if((found.projects||found)[0])url=await link(sha,branch);
+    }
+    done('Uncommit berhasil!',url);
   });
 }
 const clearCommits=()=>$('commits').replaceChildren();
@@ -502,9 +511,9 @@ async function connectForm(site,box,btn){
     await vc('/v9/projects/'+site.name+'/link','POST',{type:'github',repo:full});
     addSite(site.name,site.url,full);
     $('repo').value=full;$('branch').value=branch;save();
-    log('Berhasil tersambung.');
-    if(files){const c=await commitFiles(files,'Connect dari deployNpush');if(!c.same)await link(c.sha,c.branch)}
-    drawSites();
+    let url;
+    if(files){const c=await commitFiles(files,'Connect dari deployNpush');if(!c.same)url=await link(c.sha,c.branch)}
+    drawSites();done('Berhasil tersambung!',url);
   });
   f.append(go);box.append(f);
 }
@@ -517,7 +526,7 @@ function remove(name,btn){
   });
 }
 function tab(t){
-  if(!busy)$('logbox').hidden=$('linkbox').hidden=true;
+  if(!busy){closeDone();$('logbox').hidden=true}
   for(const id of['deploy','push','repos','history','info'])$(id).hidden=id!==t;
   for(const b of document.querySelectorAll('nav button'))b.classList.toggle('on',b.dataset.t===t);
   if(t==='history')drawSites();
@@ -531,7 +540,8 @@ $('pushBtn').onclick=push;$('files').onchange=()=>{if($('auto').checked)push()};
 $('create').onclick=createRepo;$('loadCommits').onclick=()=>loadCommits($('loadCommits'));
 for(const k of['repo','branch','token'])$(k).addEventListener('input',clearCommits);
 $('find').oninput=showRepos;
-new MutationObserver(()=>{const b=$('logbox');if(b.hidden){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'nearest'})}}).observe($('log'),{childList:true,characterData:true,subtree:true});
+new MutationObserver(()=>{const b=$('logbox');if(!$('log').textContent)b.hidden=true;else if(b.hidden){b.hidden=false;b.scrollIntoView({behavior:'smooth',block:'nearest'})}}).observe($('log'),{childList:true,characterData:true,subtree:true});
+$('toastok').onclick=()=>$('toast').hidden=true;
 ui();tab('deploy');gitRepos();
 </script>
 </body>
